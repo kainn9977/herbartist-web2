@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -44,10 +45,19 @@
             本機單機版
           </span>
         </h1>
-        <p class="text-[10px] text-emerald-100 font-light mt-0.5">現場快速收銀 · 優惠券統計 · 雲端實時備份系統</p>
+        <p class="text-[10px] text-emerald-100 font-light mt-0.5 flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="auto-save-text">系統已自動即時存檔</span>
+        </p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5">
+      <!-- 立即強制作業系統存檔快捷鍵 -->
+      <button onclick="forceManualSave()" class="flex items-center gap-1 px-2.5 py-1.5 bg-[#406d4b] hover:bg-[#4d8059] text-white rounded-lg text-[11px] font-bold transition shadow-sm active-scale" title="強制手動安全存檔">
+        <span id="btn-save-icon"></span>
+        <span>儲存</span>
+      </button>
+      
       <button onclick="triggerResetAll()" class="p-1.5 text-emerald-200 hover:text-white rounded-full hover:bg-emerald-900 transition" title="清空重置數據" id="btn-reset-data">
         <!-- JS 插入重置圖標 -->
       </button>
@@ -86,7 +96,7 @@
         </button>
         <button id="tab-btn-settings" onclick="switchTab('settings')" class="py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition text-slate-500 hover:text-slate-800">
           <span id="tab-icon-settings"></span>
-          <span class="text-[11px]">雲端與設定</span>
+          <span class="text-[11px]">設定與備份</span>
         </button>
       </div>
 
@@ -168,6 +178,39 @@
 
       <!-- 面板 4: 雲端備份與設定 (Settings) -->
       <div id="panel-settings" class="space-y-4 hidden">
+        
+        <!-- 安全物理存檔與數據復原 (新增安全保障) -->
+        <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
+          <h3 class="font-bold text-sm text-[#2d5136] mb-3 flex items-center gap-1.5">
+            <span id="settings-save-icon"></span>
+            💾 物理檔案備份與還原防護（防遺失金牌）
+          </h3>
+          <p class="text-xs text-slate-500 leading-relaxed mb-4">
+            害怕手機快取、歷史紀錄或無痕分頁自動被清除？建議在擺攤中途或收攤時，**下載本機備份檔 (.json)**。萬一資料不小心遺失，只需在本頁重新匯入該備份檔案，今日業績與設定便可100%全數還原！
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 下載備份 -->
+            <button onclick="downloadBackupFile()" class="p-3 bg-gradient-to-br from-[#bda581] to-[#a68f6a] text-white rounded-xl text-xs font-bold text-left transition hover:opacity-95 shadow-sm active-scale">
+              <p class="text-sm font-black flex items-center gap-1.5 mb-1">
+                <span id="settings-btn-download-icon"></span>
+                下載本機備份檔 (JSON)
+              </p>
+              <p class="text-[10px] text-amber-50 font-light leading-snug">
+                將目前所有點餐、菜單設定導出為檔案存在手機/電腦。
+              </p>
+            </button>
+
+            <!-- 匯入備份 -->
+            <div class="bg-slate-50 border border-dashed border-slate-300 p-3 rounded-xl flex flex-col justify-center">
+              <p class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1">
+                <span id="settings-btn-upload-icon"></span>
+                匯入備份檔還原
+              </p>
+              <input type="file" id="backup-file-input" onchange="importBackupFile(event)" accept=".json" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-full file:border-0 file:text-[10px] file:font-semibold file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
         <!-- 雲端實時同步卡片 -->
         <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
           <h3 class="font-bold text-sm text-[#2d5136] mb-3 flex items-center gap-1.5">
@@ -426,7 +469,7 @@
       { id: 's4', name: '金鑽鳳梨小花', price: 200, category: 'snacks' },
     ];
 
-    // --- 2. 五大分類目錄（修正前版本遺漏的重要變數） ---
+    // --- 2. 五大分類目錄 ---
     const categories = [
       { id: 'all', name: '全部商品' },
       { id: 'kantone', name: '🍢 關東煮區' },
@@ -456,7 +499,9 @@
         alertCircle: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />',
         wallet: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />',
         cloud: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />',
-        info: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />'
+        info: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />',
+        save: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />',
+        upload: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />'
       };
       const path = paths[name] || '';
       return `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="inline-block shrink-0 ${className}" style="width: ${size}px; height: ${size}px;">${path}</svg>`;
@@ -486,17 +531,22 @@
     let firestoreUnsubscribeProducts = null;
     let activeConfirmCallback = null;
 
-    // --- 5. 網頁加載初始化 ---
+    // --- 5. 網頁加載與靜態元素渲染 ---
     window.onload = function() {
-      // 安全初始化靜態圖標元素
+      // 插入圖標
       document.getElementById('header-logo-container').innerHTML = getIconSvg('store', 20);
       document.getElementById('btn-reset-data').innerHTML = getIconSvg('rotateCcw', 15);
       document.getElementById('btn-export-icon').innerHTML = getIconSvg('download', 12, 'mr-0.5');
+      document.getElementById('btn-save-icon').innerHTML = getIconSvg('save', 12, 'mr-0.5');
       
       document.getElementById('tab-icon-pos').innerHTML = getIconSvg('shoppingCart', 16);
       document.getElementById('tab-icon-stats').innerHTML = getIconSvg('trendingUp', 16);
       document.getElementById('tab-icon-history').innerHTML = getIconSvg('listOrdered', 16);
       document.getElementById('tab-icon-settings').innerHTML = getIconSvg('settings', 16);
+
+      document.getElementById('settings-save-icon').innerHTML = getIconSvg('save', 16, 'text-[#bda581]');
+      document.getElementById('settings-btn-download-icon').innerHTML = getIconSvg('download', 14, 'mr-0.5 inline');
+      document.getElementById('settings-btn-upload-icon').innerHTML = getIconSvg('upload', 14, 'text-slate-500 mr-0.5 inline');
 
       document.getElementById('filter-icon-placeholder').innerHTML = getIconSvg('filter', 12);
       document.getElementById('stats-tag-icon').innerHTML = getIconSvg('tag', 14, 'text-[#bda581]');
@@ -509,7 +559,7 @@
       document.getElementById('confirm-modal-icon-placeholder').innerHTML = getIconSvg('info', 16, 'text-[#bda581]');
       document.getElementById('mobile-coins-icon').innerHTML = getIconSvg('coins', 14, 'text-[#bda581]');
 
-      // Firebase 連接
+      // Firebase 初始化與自動嘗試登入
       try {
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
           const config = JSON.parse(__firebase_config);
@@ -556,6 +606,9 @@
         });
         const filtered = tempOrders.filter(o => o.marketCode === cloudCode);
         orders = filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        
+        // 雲端模式下變動也自動在本地做一份備用存檔
+        safeSetItem('market_orders_cao_v4', orders);
         reRenderAll();
       }, (err) => {
         console.error("訂單監聽異常", err);
@@ -575,6 +628,7 @@
         } else {
           products = defaultProducts;
         }
+        safeSetItem('market_products_cao_v4', products);
         reRenderAll();
       }, (err) => console.error("商品監聽異常", err));
     }
@@ -859,6 +913,9 @@
       document.getElementById('checkout-payment-view').classList.add('hidden');
       document.getElementById('checkout-success-view').classList.remove('hidden');
       
+      // 自動觸發快取存檔與重繪
+      autoSaveToLocalAndFlash();
+
       setTimeout(() => {
         closeCheckoutModal();
         clearCart();
@@ -934,7 +991,7 @@
       `;
 
       document.getElementById('coupon-stats-container').innerHTML = `
-        <div class="bg-amber-50/50 p-2.5 rounded-lg text-center border border-amber-100 animate-fade-in">
+        <div class="bg-amber-50/50 p-2.5 rounded-lg text-center border border-amber-100">
           <p class="text-[10px] text-amber-800 font-bold">30元折抵券</p>
           <p class="font-black text-slate-800 text-sm mt-0.5">${couponStats.coupon30Count} <span class="text-[10px] text-slate-500 font-normal">張</span></p>
           <p class="text-[10px] text-amber-600 mt-0.5">共 -$${couponStats.coupon30Amount}</p>
@@ -1039,7 +1096,8 @@
         document.getElementById('new-prod-name').value = '';
         document.getElementById('new-prod-price').value = '';
         showNotice(`成功追加品項：${name}`);
-        reRenderAll();
+        
+        autoSaveToLocalAndFlash();
       }
     }
 
@@ -1063,7 +1121,8 @@
           } else {
             products = products.filter(p => p.id !== prodId);
             showNotice("本機品項已移除");
-            reRenderAll();
+            
+            autoSaveToLocalAndFlash();
           }
         }
       );
@@ -1091,7 +1150,8 @@
           } else {
             orders = orders.filter(o => o.id !== orderId);
             showNotice("本機銷售紀錄已撤銷", "error");
-            reRenderAll();
+            
+            autoSaveToLocalAndFlash();
           }
         }
       );
@@ -1201,7 +1261,109 @@
     }
 
 
-    // --- 13. DOM 重新渲染引擎 (無 React 依賴，100% 執行安全) ---
+    // --- 13. [新增安心防護] 手動安全存檔、實體 JSON 下載與還原匯入 ---
+    
+    // 強制手動存檔至快取 (Reassurance Button)
+    function forceManualSave() {
+      safeSetItem('market_products_cao_v4', products);
+      safeSetItem('market_orders_cao_v4', orders);
+      
+      const autoSaveLabel = document.getElementById('auto-save-text');
+      autoSaveLabel.innerText = "手動強制存檔成功！";
+      autoSaveLabel.className = "text-[#bda581] font-bold transition-all duration-300";
+      
+      showNotice("💾 已成功強制寫入本機快取備份！");
+      
+      setTimeout(() => {
+        autoSaveLabel.innerText = "系統已自動即時存檔";
+        autoSaveLabel.className = "text-emerald-100 font-light";
+      }, 2500);
+    }
+
+    // 自動存檔的回饋動畫
+    function autoSaveToLocalAndFlash() {
+      safeSetItem('market_products_cao_v4', products);
+      safeSetItem('market_orders_cao_v4', orders);
+
+      const autoSaveLabel = document.getElementById('auto-save-text');
+      autoSaveLabel.innerText = "✓ 系統已即時完成存檔";
+      autoSaveLabel.className = "text-emerald-300 font-bold transition-all duration-300";
+
+      reRenderAll();
+
+      setTimeout(() => {
+        autoSaveLabel.innerText = "系統已自動即時存檔";
+        autoSaveLabel.className = "text-emerald-100 font-light";
+      }, 2000);
+    }
+
+    // 將數據打包成實體 JSON 檔案下載 (物理備份)
+    function downloadBackupFile() {
+      const backupData = {
+        brand: "賣艸人家 HERBARTIST",
+        version: "v4_backup",
+        timestamp: new Date().toISOString(),
+        products: products,
+        orders: orders
+      };
+
+      const jsonStr = JSON.stringify(backupData, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `賣艸人家_市集記帳備份_${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showNotice("💾 備份檔案已成功下載！請妥善保存");
+    }
+
+    // 讀取上傳的 JSON 還原數據
+    function importBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          
+          // 驗證檔案合法性
+          if (imported.brand !== "賣艸人家 HERBARTIST" && !imported.orders) {
+            showNotice("不相符的備份檔，請確認是否選錯檔案", "error");
+            return;
+          }
+
+          showConfirm(
+            "確定要還原此備份檔嗎？",
+            `這將會覆蓋你當前畫面上的 ${orders.length} 筆點餐紀錄，並還原成備份檔中的 ${imported.orders.length} 筆紀錄。`,
+            () => {
+              products = imported.products || defaultProducts;
+              orders = imported.orders || [];
+              
+              // 強制同步寫入本機快取與重繪
+              autoSaveToLocalAndFlash();
+              showNotice("🎉 資料已成功還原！今日帳目與菜單已完全同步");
+              
+              // 重置上傳 input
+              document.getElementById('backup-file-input').value = '';
+            }
+          );
+        } catch (err) {
+          console.error(err);
+          showNotice("檔案解析失敗，請確認檔案格式是否正確", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+
+    // --- 14. DOM 重新渲染引擎 ---
     function reRenderAll() {
       // 1. 渲染四大分組導覽
       let categoryHTML = '';
@@ -1213,7 +1375,7 @@
       });
       document.getElementById('category-tabs-container').innerHTML = categoryHTML;
 
-      // 2. 渲染商品點選網格 (不殘留 React 特殊標籤)
+      // 2. 渲染商品點選網格
       const filtered = selectedCategory === 'all' ? products : products.filter(p => p.category === selectedCategory);
       let productGridHTML = '';
       filtered.forEach(p => {
@@ -1485,7 +1647,7 @@
     }
 
 
-    // --- 14. 自訂對話框與全域通知元件 ---
+    // --- 15. 自訂對話框與全域通知元件 ---
     function showNotice(message, type = 'success') {
       const banner = document.getElementById('notice-banner');
       const text = document.getElementById('notice-text');
@@ -1562,3 +1724,5 @@
   </script>
 </body>
 </html>
+
+```
