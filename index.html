@@ -119,21 +119,56 @@
         </div>
       </div>
 
-      <!-- 面板 2: 銷量/票券統計 (Stats) -->
+      <!-- 面板 2: 銷量/票券統計 (Stats - 已升級現金/LinePay拆分) -->
       <div id="panel-stats" class="space-y-4 hidden">
-        <!-- 三大營業概況 -->
-        <div class="grid grid-cols-3 gap-3">
-          <div class="bg-gradient-to-br from-[#2d5136] to-[#456c4e] text-white p-4 rounded-xl shadow-sm">
-            <p class="text-[10px] text-emerald-100 font-medium">今日營業額 (實收)</p>
-            <p id="stat-revenue" class="text-lg sm:text-2xl font-black mt-1">$0</p>
+        <!-- 三大營業概況 (高質感重構：完美呈現收支拆分) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- 今日營業額卡片 -->
+          <div class="bg-gradient-to-br from-[#2d5136] to-[#456c4e] text-white p-4 rounded-xl shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-[10px] text-emerald-100 font-medium">今日營業額 (實收)</p>
+              <p id="stat-revenue" class="text-xl sm:text-2xl font-black mt-1">$0</p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-[#4d8059] grid grid-cols-2 text-[10px] text-emerald-100 gap-2">
+              <div class="border-r border-[#4d8059] pr-1">
+                <span class="block text-[8px] opacity-75">💵 現金實收</span>
+                <span id="stat-revenue-cash" class="font-bold text-white text-xs sm:text-sm">$0</span>
+              </div>
+              <div class="pl-1">
+                <span class="block text-[8px] opacity-75">📱 LinePay實收</span>
+                <span id="stat-revenue-line" class="font-bold text-white text-xs sm:text-sm">$0</span>
+              </div>
+            </div>
           </div>
-          <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
-            <p class="text-[10px] text-slate-400 font-medium">累計成交數</p>
-            <p id="stat-order-count" class="text-lg sm:text-2xl font-bold text-[#2d5136] mt-1">0 <span class="text-xs text-slate-400 font-normal">筆</span></p>
+          
+          <!-- 累計成交數卡片 -->
+          <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+            <div>
+              <p class="text-[10px] text-slate-400 font-medium">累計成交數</p>
+              <p id="stat-order-count" class="text-xl sm:text-2xl font-bold text-[#2d5136] mt-1">0 <span class="text-xs text-slate-400 font-normal">筆</span></p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100 grid grid-cols-2 text-[10px] text-slate-500 gap-2">
+              <div class="border-r border-slate-100 pr-1">
+                <span class="block text-[8px] opacity-75">💵 現金筆數</span>
+                <span id="stat-count-cash" class="font-bold text-slate-800 text-xs sm:text-sm">0 筆</span>
+              </div>
+              <div class="pl-1">
+                <span class="block text-[8px] opacity-75">📱 LinePay筆數</span>
+                <span id="stat-count-line" class="font-bold text-slate-800 text-xs sm:text-sm">0 筆</span>
+              </div>
+            </div>
           </div>
-          <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
-            <p class="text-[10px] text-slate-400 font-medium">客單均價</p>
-            <p id="stat-avg-price" class="text-lg sm:text-2xl font-bold text-[#2d5136] mt-1">$0</p>
+          
+          <!-- 客單均價卡片 -->
+          <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+            <div>
+              <p class="text-[10px] text-slate-400 font-medium">客單均價</p>
+              <p id="stat-avg-price" class="text-xl sm:text-2xl font-bold text-[#2d5136] mt-1">$0</p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100 text-[10px] text-slate-400">
+              <span class="block text-[8px] opacity-75">💡 對帳備忘</span>
+              <span class="text-slate-500">實收金額已自動扣除折抵券</span>
+            </div>
           </div>
         </div>
 
@@ -179,7 +214,7 @@
       <!-- 面板 4: 雲端備份與設定 (Settings) -->
       <div id="panel-settings" class="space-y-4 hidden">
         
-        <!-- 安全物理存檔與數據復原 (新增安全保障) -->
+        <!-- 安全物理存檔與數據復原 -->
         <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200">
           <h3 class="font-bold text-sm text-[#2d5136] mb-3 flex items-center gap-1.5">
             <span id="settings-save-icon"></span>
@@ -392,7 +427,7 @@
     </div>
   </div>
 
-  <!-- 自訂確認對話框 (防止沙盒阻擋崩潰) -->
+  <!-- 自訂確認對話框 -->
   <div id="confirm-modal" class="fixed inset-0 bg-[#2c3e2e]/70 backdrop-blur-xs flex items-center justify-center z-[100] p-4 hidden">
     <div class="bg-white w-full max-w-sm rounded-xl shadow-2xl p-5 border border-slate-100 animate-slide-up">
       <h4 class="text-sm font-black text-[#2d5136] flex items-center gap-1.5 mb-2">
@@ -559,7 +594,7 @@
       document.getElementById('confirm-modal-icon-placeholder').innerHTML = getIconSvg('info', 16, 'text-[#bda581]');
       document.getElementById('mobile-coins-icon').innerHTML = getIconSvg('coins', 14, 'text-[#bda581]');
 
-      // Firebase 初始化與自動嘗試登入
+      // Firebase 初始化
       try {
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
           const config = JSON.parse(__firebase_config);
@@ -607,7 +642,6 @@
         const filtered = tempOrders.filter(o => o.marketCode === cloudCode);
         orders = filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
         
-        // 雲端模式下變動也自動在本地做一份備用存檔
         safeSetItem('market_orders_cao_v4', orders);
         reRenderAll();
       }, (err) => {
@@ -924,17 +958,35 @@
     }
 
 
-    // --- 9. 對帳統計計算排行 ---
+    // --- 9. 對帳統計計算排行 (已升級現金/LinePay拆分統計) ---
     function calculateStatistics() {
+      // 1. 拆分計算現金與行動支付
+      const cashOrders = orders.filter(o => o.paymentMethod === '現金');
+      const linePayOrders = orders.filter(o => o.paymentMethod === 'Line Pay / 行動支付');
+
       const totalRevenue = orders.reduce((sum, o) => sum + o.total, 0);
+      const cashRevenue = cashOrders.reduce((sum, o) => sum + o.total, 0);
+      const linePayRevenue = linePayOrders.reduce((sum, o) => sum + o.total, 0);
+
       const totalOrderCount = orders.length;
+      const cashCount = cashOrders.length;
+      const linePayCount = linePayOrders.length;
+
       const avgPrice = totalOrderCount > 0 ? Math.round(totalRevenue / totalOrderCount) : 0;
 
+      // 2. 更新 DOM 渲染
       document.getElementById('stat-revenue').innerText = `$${totalRevenue}`;
+      document.getElementById('stat-revenue-cash').innerText = `$${cashRevenue}`;
+      document.getElementById('stat-revenue-line').innerText = `$${linePayRevenue}`;
+
       document.getElementById('stat-order-count').innerHTML = `${totalOrderCount} <span class="text-xs text-slate-400 font-normal">筆</span>`;
+      document.getElementById('stat-count-cash').innerText = `${cashCount} 筆`;
+      document.getElementById('stat-count-line').innerText = `${linePayCount} 筆`;
+
       document.getElementById('stat-avg-price').innerText = `$${avgPrice}`;
       document.getElementById('mobile-total-revenue-label').innerText = `$${totalRevenue} 元`;
 
+      // 3. 累積各分類小計
       const categorySales = { kantone: 0, drinks: 0, tea_packs: 0, snacks: 0 };
       const couponStats = {
         coupon30Count: 0, coupon30Amount: 0,
@@ -1261,9 +1313,7 @@
     }
 
 
-    // --- 13. [新增安心防護] 手動安全存檔、實體 JSON 下載與還原匯入 ---
-    
-    // 強制手動存檔至快取 (Reassurance Button)
+    // --- 13. [安全防護] 手動安全存檔、實體 JSON 下載與還原匯入 ---
     function forceManualSave() {
       safeSetItem('market_products_cao_v4', products);
       safeSetItem('market_orders_cao_v4', orders);
@@ -1280,7 +1330,6 @@
       }, 2500);
     }
 
-    // 自動存檔的回饋動畫
     function autoSaveToLocalAndFlash() {
       safeSetItem('market_products_cao_v4', products);
       safeSetItem('market_orders_cao_v4', orders);
@@ -1297,7 +1346,6 @@
       }, 2000);
     }
 
-    // 將數據打包成實體 JSON 檔案下載 (物理備份)
     function downloadBackupFile() {
       const backupData = {
         brand: "賣艸人家 HERBARTIST",
@@ -1323,7 +1371,6 @@
       showNotice("💾 備份檔案已成功下載！請妥善保存");
     }
 
-    // 讀取上傳的 JSON 還原數據
     function importBackupFile(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1333,7 +1380,6 @@
         try {
           const imported = JSON.parse(e.target.result);
           
-          // 驗證檔案合法性
           if (imported.brand !== "賣艸人家 HERBARTIST" && !imported.orders) {
             showNotice("不相符的備份檔，請確認是否選錯檔案", "error");
             return;
@@ -1346,11 +1392,9 @@
               products = imported.products || defaultProducts;
               orders = imported.orders || [];
               
-              // 強制同步寫入本機快取與重繪
               autoSaveToLocalAndFlash();
               showNotice("🎉 資料已成功還原！今日帳目與菜單已完全同步");
               
-              // 重置上傳 input
               document.getElementById('backup-file-input').value = '';
             }
           );
@@ -1365,7 +1409,7 @@
 
     // --- 14. DOM 重新渲染引擎 ---
     function reRenderAll() {
-      // 1. 渲染四大分組導覽
+      // 1. 渲染分類過濾 Tab
       let categoryHTML = '';
       categories.forEach(cat => {
         const activeClass = selectedCategory === cat.id 
@@ -1375,7 +1419,7 @@
       });
       document.getElementById('category-tabs-container').innerHTML = categoryHTML;
 
-      // 2. 渲染商品點選網格
+      // 2. 渲染點選菜單網格
       const filtered = selectedCategory === 'all' ? products : products.filter(p => p.category === selectedCategory);
       let productGridHTML = '';
       filtered.forEach(p => {
@@ -1401,7 +1445,7 @@
       });
       document.getElementById('product-grid-container').innerHTML = productGridHTML || '<p class="text-xs text-slate-400 p-4">本分類目前無商品</p>';
 
-      // 3. 購物車品項重繪
+      // 3. 購物車重繪
       const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
       document.getElementById('cart-item-count').innerText = cartItemCount;
 
@@ -1440,7 +1484,7 @@
         `;
       }
 
-      // 4. 折扣金額計算與按鈕樣式切換
+      // 4. 折扣計費與按鈕樣式切換
       const totals = getTotals();
       const discountTypes = ['none', 'share_90', 'coupon_30', 'coupon_50', 'coupon_100', 'custom_fixed'];
       discountTypes.forEach(t => {
@@ -1553,7 +1597,7 @@
       });
       document.getElementById('settings-products-list').innerHTML = settingsProductsHTML;
 
-      // 7. 雲端控制器面板重繪
+      // 7. 雲端控制面板重繪
       let cloudHTML = '';
       if (isCloudMode) {
         cloudHTML = `
