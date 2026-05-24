@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>賣艸人家 HERBARTIST - 市集收銀與銷售統計系統</title>
+  <title>賣艸人家 HERBARTIST - 市集收銀與實時叫號系統</title>
   <!-- Tailwind CSS 提供高級典雅的草本綠金色視覺 -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Firebase compat 庫：保證在單一 HTML 中也能完美運行雲端實時備份 -->
@@ -27,6 +27,14 @@
     }
     .active-scale:active {
       transform: scale(0.96);
+    }
+    /* 閃爍動畫，提醒需要烹煮的關東煮 */
+    @keyframes subtle-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.85; }
+    }
+    .cooking-pulse {
+      animation: subtle-pulse 2s infinite;
     }
   </style>
 </head>
@@ -80,27 +88,37 @@
     <!-- 左側主要面板 -->
     <div class="flex-1 flex flex-col min-w-0">
       
-      <!-- 四大功能切換 Tabs -->
-      <div class="grid grid-cols-4 bg-white p-1 rounded-xl shadow-xs border border-slate-200 mb-4">
+      <!-- 五大功能切換 Tabs (已調整為寬敞的5等分) -->
+      <div class="grid grid-cols-5 bg-white p-1 rounded-xl shadow-xs border border-slate-200 mb-4 text-center">
         <button id="tab-btn-pos" onclick="switchTab('pos')" class="py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition bg-[#2d5136] text-white font-bold">
           <span id="tab-icon-pos"></span>
-          <span class="text-[11px]">收銀點餐</span>
+          <span class="text-[10px] sm:text-[11px]">收銀點餐</span>
         </button>
+        
+        <!-- 🍢 新增：獨立「出餐叫號」分頁按鈕，附帶即時紅色圓點未出餐張數 -->
+        <button id="tab-btn-pickup" onclick="switchTab('pickup')" class="py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition text-slate-500 hover:text-slate-800 relative">
+          <span id="tab-icon-pickup"></span>
+          <span class="relative">
+            <span class="text-[10px] sm:text-[11px]">出餐叫號</span>
+            <span id="tab-pickup-badge" class="absolute -top-1.5 -right-3.5 bg-rose-500 text-white text-[8px] font-black w-4 h-4 flex items-center justify-center rounded-full hidden">0</span>
+          </span>
+        </button>
+        
         <button id="tab-btn-stats" onclick="switchTab('stats')" class="py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition text-slate-500 hover:text-slate-800">
           <span id="tab-icon-stats"></span>
-          <span class="text-[11px]">銷量/票券統計</span>
+          <span class="text-[10px] sm:text-[11px]">銷量統計</span>
         </button>
         <button id="tab-btn-history" onclick="switchTab('history')" class="py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition text-slate-500 hover:text-slate-800">
           <span id="tab-icon-history"></span>
-          <span class="text-[11px]">交易歷史</span>
+          <span class="text-[10px] sm:text-[11px]">交易歷史</span>
         </button>
         <button id="tab-btn-settings" onclick="switchTab('settings')" class="py-2 rounded-lg flex flex-col items-center justify-center gap-1 transition text-slate-500 hover:text-slate-800">
           <span id="tab-icon-settings"></span>
-          <span class="text-[11px]">設定與備份</span>
+          <span class="text-[10px] sm:text-[11px]">設定與備份</span>
         </button>
       </div>
 
-      <!-- 面板 1: 收銀點餐 (POS) -->
+      <!-- 面板 1: 收銀點餐 (POS - 關東煮待餐區已移出，畫面極致清爽！) -->
       <div id="panel-pos" class="flex-1 flex flex-col gap-3">
         <!-- 分類過濾標籤列 -->
         <div id="category-tabs-container" class="flex gap-1.5 overflow-x-auto pb-1.5 -mx-1 px-1 scrollbar-thin">
@@ -119,9 +137,29 @@
         </div>
       </div>
 
-      <!-- 面板 2: 銷量/票券統計 (Stats - 已升級現金/LinePay拆分) -->
+      <!-- ==========================================
+          面板 2: [全新功能] 出餐叫號廚房看板 (KDS Panel)
+         ========================================== -->
+      <div id="panel-pickup" class="space-y-4 hidden">
+        <div class="bg-white p-4 rounded-xl shadow-xs border border-amber-200/80 bg-gradient-to-r from-white to-[#faf8f5]">
+          <div class="flex justify-between items-center mb-3.5 pb-2 border-b border-dashed border-slate-200">
+            <h3 class="font-extrabold text-sm text-[#2d5136] flex items-center gap-1.5">
+              <span id="bell-icon-placeholder"></span>
+              <span>🍢 賣艸人家 · 廚房備餐與叫號看板</span>
+            </h3>
+            <span id="pending-pickup-badge" class="bg-amber-100 text-amber-800 text-xs font-black px-2.5 py-1 rounded-full">0 筆等候中</span>
+          </div>
+          
+          <!-- 寬敞的網格化待出餐排隊看板 -->
+          <div id="pending-pickup-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+            <!-- JS 動態渲染排隊卡片 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 面板 3: 銷量/票券統計 (Stats) -->
       <div id="panel-stats" class="space-y-4 hidden">
-        <!-- 三大營業概況 (高質感重構：完美呈現收支拆分) -->
+        <!-- 三大營業概況 -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <!-- 今日營業額卡片 -->
           <div class="bg-gradient-to-br from-[#2d5136] to-[#456c4e] text-white p-4 rounded-xl shadow-sm flex flex-col justify-between">
@@ -203,7 +241,7 @@
         </div>
       </div>
 
-      <!-- 面板 3: 交易歷史 (History) -->
+      <!-- 面板 4: 交易歷史 (History) -->
       <div id="panel-history" class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 hidden">
         <h3 class="font-bold text-xs text-[#2d5136] mb-3">📋 今日銷售流水明細</h3>
         <div id="history-orders-list" class="space-y-2.5 max-h-[500px] overflow-y-auto pr-1">
@@ -211,7 +249,7 @@
         </div>
       </div>
 
-      <!-- 面板 4: 雲端備份與設定 (Settings) -->
+      <!-- 面板 5: 設定與備份 (Settings) -->
       <div id="panel-settings" class="space-y-4 hidden">
         
         <!-- 安全物理存檔與數據復原 -->
@@ -328,9 +366,9 @@
         <div class="space-y-1">
           <label class="text-[10px] font-extrabold text-slate-500 flex items-center gap-1">
             <span id="actions-note-icon"></span>
-            <span>此筆點單備註 (去冰/少湯/招待/記名等)：</span>
+            <span>此筆點單備註 (如：藍色衣服先生 / 加辣 / 湯多)：</span>
           </label>
-          <input type="text" id="order-note-input" oninput="updateNoteState(this.value)" placeholder="如：青草茶去冰 / 加辣..." class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2d5136]" />
+          <input type="text" id="order-note-input" oninput="updateNoteState(this.value)" placeholder="如：藍色衣服先生 / 加辣..." class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#2d5136]" />
         </div>
       </div>
 
@@ -359,7 +397,7 @@
     </div>
   </main>
 
-  <!-- 智慧找零結帳彈出視窗 -->
+  <!-- 智慧找零與【超大號碼牌】結帳彈出視窗 -->
   <div id="checkout-modal" class="fixed inset-0 bg-[#2c3e2e]/60 backdrop-blur-xs flex items-end sm:items-center justify-center z-50 p-4 hidden">
     <div class="bg-white w-full max-w-sm rounded-t-xl sm:rounded-xl shadow-2xl overflow-hidden animate-slide-up">
       
@@ -368,7 +406,15 @@
         <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3" id="checkout-success-icon-box">
           <!-- JS 插入 CheckCircle -->
         </div>
-        <h3 class="text-base font-bold text-slate-800">結帳完成！已安全存檔</h3>
+        <h3 class="text-base font-bold text-slate-800">結帳付款完成！</h3>
+        <p class="text-xs text-slate-400 mt-1">此單已自動排入現場待取餐隊伍</p>
+        
+        <!-- 大大叫號顯示區 -->
+        <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl max-w-[240px] mx-auto">
+          <span class="block text-[10px] text-amber-800 font-extrabold tracking-widest">請提供此取餐號碼：</span>
+          <span id="checkout-success-ticket-num" class="block text-4xl font-black text-[#2d5136] my-1">#01</span>
+          <span class="block text-[9px] text-slate-500">可將號碼寫在碗或紙袋上</span>
+        </div>
       </div>
 
       <!-- 結帳選擇付款方式 -->
@@ -449,10 +495,10 @@
   </div>
 
   <!-- 手機端置底浮動條 -->
-  <div id="mobile-summary-bar" class="md:hidden fixed bottom-0 left-0 right-0 bg-[#2d5136] text-white py-2 px-4 flex justify-between items-center text-xs z-20 shadow-lg border-t border-emerald-800 font-bold">
+  <div id="mobile-summary-bar" class="md:hidden fixed bottom-0 left-0 right-0 bg-[#2d5136] text-white py-2 px-4 flex justify-between items-center text-xs z-20 shadow-lg border-t border-emerald-800 font-bold font-mono">
     <div class="flex items-center gap-1">
       <span id="mobile-coins-icon"></span>
-      <span>今日累計業績：</span>
+      <span>今日業績：</span>
       <span id="mobile-total-revenue-label" class="text-amber-300 font-extrabold">$0 元</span>
     </div>
     <button onclick="switchTab('stats'); window.scrollTo(0,0);" class="bg-[#bda581] hover:bg-[#a68f6a] px-3 py-1 rounded text-[10px] font-bold transition active-scale">
@@ -467,18 +513,18 @@
   <script>
     // --- 1. 28項完整商品菜單 (賣艸人家 HERBARTIST) ---
     const defaultProducts = [
-      // 關東煮區
-      { id: 'k1', name: '關東煮：鳥蛋 (3顆)', price: 25, category: 'kantone' },
-      { id: 'k2', name: '關東煮：玉米筍', price: 25, category: 'kantone' },
-      { id: 'k3', name: '關東煮：木棉油豆腐', price: 30, category: 'kantone' },
-      { id: 'k4', name: '關東煮：茶香烏龍麵', price: 25, category: 'kantone' },
-      { id: 'k5', name: '關東煮：猴頭菇 (2塊)', price: 50, category: 'kantone' },
-      { id: 'k6', name: '關東煮：牛蒡排', price: 35, category: 'kantone' },
-      { id: 'k7', name: '關東煮：娃娃菜', price: 25, category: 'kantone' },
-      { id: 'k8', name: '關東煮：蘿蔔', price: 35, category: 'kantone' },
-      { id: 'k9', name: '關東煮：山藥豆腐丸', price: 35, category: 'kantone' },
-      { id: 'k10', name: '關東煮：紫米糕 (2塊)', price: 35, category: 'kantone' },
-      { id: 'k11', name: '關東煮：香菇', price: 30, category: 'kantone' },
+      // 關東煮區 (🍢 關東煮特別標記，方便廚房看板鎖定)
+      { id: 'k1', name: '關東煮：鳥蛋 (3顆)', price: 25, category: 'kantone', isOden: true },
+      { id: 'k2', name: '關東煮：玉米筍', price: 25, category: 'kantone', isOden: true },
+      { id: 'k3', name: '關東煮：木棉油豆腐', price: 30, category: 'kantone', isOden: true },
+      { id: 'k4', name: '關東煮：茶香烏龍麵', price: 25, category: 'kantone', isOden: true },
+      { id: 'k5', name: '關東煮：猴頭菇 (2塊)', price: 50, category: 'kantone', isOden: true },
+      { id: 'k6', name: '關東煮：牛蒡排', price: 35, category: 'kantone', isOden: true },
+      { id: 'k7', name: '關東煮：娃娃菜', price: 25, category: 'kantone', isOden: true },
+      { id: 'k8', name: '關東煮：蘿蔔', price: 35, category: 'kantone', isOden: true },
+      { id: 'k9', name: '關東煮：山藥豆腐丸', price: 35, category: 'kantone', isOden: true },
+      { id: 'k10', name: '關東煮：紫米糕 (2塊)', price: 35, category: 'kantone', isOden: true },
+      { id: 'k11', name: '關東煮：香菇', price: 30, category: 'kantone', isOden: true },
 
       // 茶品茶食
       { id: 'd1', name: '青草茶葉蛋', price: 30, category: 'drinks' },
@@ -513,7 +559,7 @@
       { id: 'snacks', name: '🍊 茶點/果乾' }
     ];
 
-    // --- 3. 純粹本地高效能內嵌 SVG (零依賴，不破圖不全白) ---
+    // --- 3. 100% 本地高效能內嵌 SVG (叫號系統專屬升級) ---
     function getIconSvg(name, size = 16, className = "") {
       const paths = {
         store: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />',
@@ -536,7 +582,8 @@
         cloud: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />',
         info: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />',
         save: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />',
-        upload: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />'
+        upload: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />',
+        bell: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />'
       };
       const path = paths[name] || '';
       return `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="inline-block shrink-0 ${className}" style="width: ${size}px; height: ${size}px;">${path}</svg>`;
@@ -575,6 +622,7 @@
       document.getElementById('btn-save-icon').innerHTML = getIconSvg('save', 12, 'mr-0.5');
       
       document.getElementById('tab-icon-pos').innerHTML = getIconSvg('shoppingCart', 16);
+      document.getElementById('tab-icon-pickup').innerHTML = getIconSvg('bell', 16); // 取餐叫號
       document.getElementById('tab-icon-stats').innerHTML = getIconSvg('trendingUp', 16);
       document.getElementById('tab-icon-history').innerHTML = getIconSvg('listOrdered', 16);
       document.getElementById('tab-icon-settings').innerHTML = getIconSvg('settings', 16);
@@ -583,6 +631,7 @@
       document.getElementById('settings-btn-download-icon').innerHTML = getIconSvg('download', 14, 'mr-0.5 inline');
       document.getElementById('settings-btn-upload-icon').innerHTML = getIconSvg('upload', 14, 'text-slate-500 mr-0.5 inline');
 
+      document.getElementById('bell-icon-placeholder').innerHTML = getIconSvg('bell', 14, 'text-[#2d5136] mr-1 inline');
       document.getElementById('filter-icon-placeholder').innerHTML = getIconSvg('filter', 12);
       document.getElementById('stats-tag-icon').innerHTML = getIconSvg('tag', 14, 'text-[#bda581]');
       document.getElementById('settings-cloud-icon').innerHTML = getIconSvg('cloud', 16, 'text-[#bda581]');
@@ -594,7 +643,7 @@
       document.getElementById('confirm-modal-icon-placeholder').innerHTML = getIconSvg('info', 16, 'text-[#bda581]');
       document.getElementById('mobile-coins-icon').innerHTML = getIconSvg('coins', 14, 'text-[#bda581]');
 
-      // Firebase 初始化
+      // Firebase 初始化 compat (Rule 3)
       try {
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
           const config = JSON.parse(__firebase_config);
@@ -618,7 +667,7 @@
       reRenderAll();
     };
 
-    // --- 6. 雲端監聽與同步 ---
+    // --- 6. 雲端監聽與同步 (Rule 1 & 2) ---
     function startCloudSynchronization() {
       if (!isFirebaseReady || !cloudCode) return;
 
@@ -632,7 +681,7 @@
 
       const rootCol = db.collection('artifacts').doc(appId).collection('public').doc('data');
 
-      // 訂單實時監聽
+      // 訂單實時監聽 (Rule 2: 記憶體中過濾排序)
       if (firestoreUnsubscribeOrders) firestoreUnsubscribeOrders();
       firestoreUnsubscribeOrders = rootCol.collection('orders').onSnapshot((snapshot) => {
         const tempOrders = [];
@@ -707,7 +756,7 @@
             showNotice(`🎉 同步成功！代碼 ${selectedCode} 對接備份完成`);
           } catch (e) {
             console.error(e);
-            showNotice("同步部分中斷，異地連接已重啟", "error");
+            showNotice("同步部分中斷，已啟動備份同步連線", "error");
           }
         } else {
           showNotice(`🟢 雲端同步對接完成！代碼：${selectedCode}`);
@@ -843,7 +892,21 @@
     }
 
 
-    // --- 8. 智慧結帳收銀 ---
+    // --- 8. 智慧結帳收銀與叫號系統 (實務大躍進) ---
+    
+    // 計算今日下一個取餐號碼 (每日從 #01 開始遞增)
+    function getNextOrderTicketNumber() {
+      if (orders.length === 0) return 1;
+      const todayString = new Date().toISOString().slice(0, 10);
+      
+      // 過濾今天產生的訂單
+      const todayOrders = orders.filter(o => o.timestamp && o.timestamp.startsWith(todayString));
+      if (todayOrders.length === 0) return 1;
+      
+      const ticketNums = todayOrders.map(o => o.ticketNum || 0);
+      return Math.max(...ticketNums) + 1;
+    }
+
     function openCheckoutModal() {
       if (cart.length === 0) return;
       
@@ -909,14 +972,23 @@
 
     async function completeCheckout() {
       const totals = getTotals();
+      const nextTicket = getNextOrderTicketNumber();
+      const paddedTicket = String(nextTicket).padStart(2, '0');
+
+      // 檢查此筆訂單是否需要現場烹煮關東煮
+      const containsOden = cart.some(item => item.isOden === true);
+
       const newOrder = {
         id: 'ord_' + Date.now(),
+        ticketNum: nextTicket, // 叫號號碼數字
+        ticketNumStr: `#${paddedTicket}`, // #01 格式字串
         timestamp: new Date().toISOString(),
         items: cart.map(item => ({
           id: item.id,
           name: item.name,
           price: item.price,
-          quantity: item.quantity
+          quantity: item.quantity,
+          isOden: item.isOden || false
         })),
         subtotal: totals.subtotal,
         discountType,
@@ -925,13 +997,18 @@
         paymentMethod,
         cashReceived: paymentMethod === '現金' ? Number(document.getElementById('cash-received-input').value) || totals.finalTotal : totals.finalTotal,
         change: paymentMethod === '現金' ? Math.max(0, (Number(document.getElementById('cash-received-input').value) || totals.finalTotal) - totals.finalTotal) : 0,
-        note: orderNote.trim()
+        note: orderNote.trim(),
+        status: 'pending', // 初始化為等候取餐 'pending'
+        hasOden: containsOden // 標記是否含有關東煮
       };
 
       if (isCloudMode && cloudCode && isFirebaseReady) {
         try {
           const rootCol = db.collection('artifacts').doc(appId).collection('public').doc('data');
           await rootCol.collection('orders').add({ ...newOrder, marketCode: cloudCode });
+          
+          // 渲染大叫號畫面
+          document.getElementById('checkout-success-ticket-num').innerText = `#${paddedTicket}`;
           showCheckoutSuccessAnimation();
         } catch (e) {
           console.error(e);
@@ -939,6 +1016,7 @@
         }
       } else {
         orders.unshift(newOrder);
+        document.getElementById('checkout-success-ticket-num').innerText = `#${paddedTicket}`;
         showCheckoutSuccessAnimation();
       }
     }
@@ -953,14 +1031,35 @@
       setTimeout(() => {
         closeCheckoutModal();
         clearCart();
-        showNotice("🎉 結帳成功，銷售紀錄已備份！");
-      }, 1000);
+        showNotice(`🎉 取餐號碼 ${document.getElementById('checkout-success-ticket-num').innerText} 已排入等候區！`);
+      }, 2000);
+    }
+
+    // 完成取餐操作 (完成叫號)
+    async function completeOrderPickup(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      if (isCloudMode && cloudCode && isFirebaseReady && order.docId) {
+        try {
+          const rootCol = db.collection('artifacts').doc(appId).collection('public').doc('data');
+          // 更新雲端訂單狀態為 'completed'
+          await rootCol.collection('orders').doc(order.docId).update({ status: 'completed' });
+          showNotice(`✓ 號碼 ${order.ticketNumStr} 已完成取餐！`);
+        } catch (e) {
+          console.error(e);
+          showNotice("雲端同步失敗", "error");
+        }
+      } else {
+        order.status = 'completed';
+        showNotice(`✓ 號碼 ${order.ticketNumStr} 已完成取餐！`);
+        autoSaveToLocalAndFlash();
+      }
     }
 
 
-    // --- 9. 對帳統計計算排行 (已升級現金/LinePay拆分統計) ---
+    // --- 9. 對帳統計計算排行 ---
     function calculateStatistics() {
-      // 1. 拆分計算現金與行動支付
       const cashOrders = orders.filter(o => o.paymentMethod === '現金');
       const linePayOrders = orders.filter(o => o.paymentMethod === 'Line Pay / 行動支付');
 
@@ -974,7 +1073,7 @@
 
       const avgPrice = totalOrderCount > 0 ? Math.round(totalRevenue / totalOrderCount) : 0;
 
-      // 2. 更新 DOM 渲染
+      // 更新統計卡片
       document.getElementById('stat-revenue').innerText = `$${totalRevenue}`;
       document.getElementById('stat-revenue-cash').innerText = `$${cashRevenue}`;
       document.getElementById('stat-revenue-line').innerText = `$${linePayRevenue}`;
@@ -986,7 +1085,7 @@
       document.getElementById('stat-avg-price').innerText = `$${avgPrice}`;
       document.getElementById('mobile-total-revenue-label').innerText = `$${totalRevenue} 元`;
 
-      // 3. 累積各分類小計
+      // 累計各分類小計
       const categorySales = { kantone: 0, drinks: 0, tea_packs: 0, snacks: 0 };
       const couponStats = {
         coupon30Count: 0, coupon30Amount: 0,
@@ -1129,7 +1228,8 @@
         id: 'p_' + Date.now(),
         name,
         price,
-        category
+        category,
+        isOden: category === 'kantone' // 自動判別是否為關東煮
       };
 
       if (isCloudMode && cloudCode && isFirebaseReady) {
@@ -1188,7 +1288,7 @@
 
       showConfirm(
         "退單確認",
-        "確定要退回此單嗎？業績、食物銷量及折抵券統計將同步撤除重計。",
+        "確定要退回此單嗎？業績、等候號碼與票券統計將同步撤除重計。",
         async () => {
           if (isCloudMode && cloudCode && isFirebaseReady && order.docId) {
             try {
@@ -1218,7 +1318,7 @@
       }
 
       let csv = '\uFEFF'; 
-      csv += '訂單時間,商品內容,原始小計,折扣優惠方式,折扣金額,實收總計,支付方式,訂單備註\r\n';
+      csv += '取餐號,訂單時間,商品內容,原始小計,折扣優惠方式,折扣金額,實收總計,支付方式,取餐狀態,訂單備註\r\n';
 
       orders.forEach(order => {
         const timeStr = new Date(order.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1231,7 +1331,9 @@
         else if (order.discountType === 'coupon_100') disLabel = '100元折抵券';
         else if (order.discountType === 'custom_fixed') disLabel = '現場優惠';
 
-        csv += `"${timeStr}","${itemsDetail}",${order.subtotal},"${disLabel}",${order.discountAmount},${order.total},"${order.paymentMethod}","${order.note || ''}"\r\n`;
+        const statusLabel = order.status === 'completed' ? '已取餐' : '等候中';
+
+        csv += `"${order.ticketNumStr || ''}","${timeStr}","${itemsDetail}",${order.subtotal},"${disLabel}",${order.discountAmount},${order.total},"${order.paymentMethod}","${statusLabel}","${order.note || ''}"\r\n`;
       });
 
       const couponStats = getCouponCalculatedStats();
@@ -1305,7 +1407,7 @@
       textArea.select();
       try {
         document.execCommand('copy');
-        showNotice("📊 報表複製成功！可直接貼上 Excel 或 LINE 對帳");
+        showNotice("📊 報表導出複製成功！已包含叫號資訊與取餐狀態");
       } catch (err) {
         showNotice("複製失敗，請手動複製", "error");
       }
@@ -1349,7 +1451,7 @@
     function downloadBackupFile() {
       const backupData = {
         brand: "賣艸人家 HERBARTIST",
-        version: "v4_backup",
+        version: "v4_backup_ticket",
         timestamp: new Date().toISOString(),
         products: products,
         orders: orders
@@ -1393,7 +1495,7 @@
               orders = imported.orders || [];
               
               autoSaveToLocalAndFlash();
-              showNotice("🎉 資料已成功還原！今日帳目與菜單已完全同步");
+              showNotice("🎉 資料已成功還原！今日帳目、叫號隊伍已完全還原同步");
               
               document.getElementById('backup-file-input').value = '';
             }
@@ -1409,6 +1511,64 @@
 
     // --- 14. DOM 重新渲染引擎 ---
     function reRenderAll() {
+      // 0. 渲染廚房排隊看板 (叫號取餐模組)
+      const pendingOrders = orders.filter(o => o.status === 'pending');
+      document.getElementById('pending-pickup-badge').innerText = `${pendingOrders.length} 筆等候中`;
+
+      // 貼心未出餐紅色紅點提示 (Update tab badge count)
+      const tabBadge = document.getElementById('tab-pickup-badge');
+      if (pendingOrders.length > 0) {
+        tabBadge.innerText = pendingOrders.length;
+        tabBadge.classList.remove('hidden');
+      } else {
+        tabBadge.classList.add('hidden');
+      }
+
+      let pickupQueueHTML = '';
+      if (pendingOrders.length > 0) {
+        // 反轉排序讓最早建立的排在最左邊優先出餐
+        const sortedQueue = [...pendingOrders].reverse();
+        sortedQueue.forEach(order => {
+          const itemsList = order.items.map(i => `<li class="truncate text-xs font-semibold text-slate-700 py-0.5 border-b border-dashed border-slate-100">${i.name.replace('關東煮：', '')} <span class="text-[#2d5136] font-bold">x${i.quantity}</span></li>`).join('');
+          
+          // 關東煮高亮警告標示
+          const odenBadge = order.hasOden 
+            ? `<span class="bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded text-[10px] font-bold cooking-pulse inline-block">🍢 需現煮關東煮</span>` 
+            : `<span class="bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded text-[10px] font-medium inline-block">🍵 即可出餐</span>`;
+
+          const noteLabel = order.note 
+            ? `<div class="mt-2 bg-amber-50 text-[#8c6d3f] p-2 rounded text-[10px] font-bold border border-amber-100">✍️ 備註：${order.note}</div>` 
+            : '';
+
+          pickupQueueHTML += `
+            <div class="bg-white border-2 border-amber-200 rounded-xl p-3.5 shadow-sm flex flex-col justify-between hover:border-[#2d5136] transition-all">
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <span class="text-xl font-black text-[#2d5136] tracking-tight">${order.ticketNumStr || '#--'}</span>
+                  <span class="text-[10px] text-slate-400 font-mono">${new Date(order.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+                <div class="mb-2.5">${odenBadge}</div>
+                <ul class="space-y-1 mb-2.5">${itemsList}</ul>
+                ${noteLabel}
+              </div>
+              
+              <button onclick="completeOrderPickup('${order.id}')" class="w-full mt-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition active-scale flex items-center justify-center gap-1 shadow-sm">
+                <span>✓ 出餐完畢 / 已取餐</span>
+              </button>
+            </div>
+          `;
+        });
+        document.getElementById('pending-pickup-grid').innerHTML = pickupQueueHTML;
+      } else {
+        document.getElementById('pending-pickup-grid').innerHTML = `
+          <div class="col-span-full text-center py-16 text-slate-400 text-xs leading-relaxed flex flex-col items-center justify-center">
+            <span class="text-3xl mb-2">🎉</span>
+            <span class="font-bold text-slate-500">目前沒有任何等候取餐的客人。</span>
+            <span class="text-[10px] text-slate-300 mt-1">前台收銀付款結帳後，關東煮等餐號碼會即時出現在這裡！</span>
+          </div>
+        `;
+      }
+
       // 1. 渲染分類過濾 Tab
       let categoryHTML = '';
       categories.forEach(cat => {
@@ -1543,10 +1703,18 @@
             itemsHTML += `<div class="text-xs flex justify-between text-slate-600"><span>${item.name} <span class="text-slate-400 font-bold">x${item.quantity}</span></span><span class="font-medium">$${item.price * item.quantity}</span></div>`;
           });
 
+          const statusBadge = order.status === 'completed'
+            ? `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded text-[9px] font-bold">已取餐</span>`
+            : `<span class="bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded text-[9px] font-bold animate-pulse">等候中</span>`;
+
           historyHTML += `
             <div class="border border-slate-150 p-3 rounded-lg hover:bg-slate-50/50 transition">
               <div class="flex justify-between items-center mb-1.5">
-                <span class="text-[10px] text-slate-400 font-bold">${time}</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-black text-slate-800 text-xs">${order.ticketNumStr || '#--'}</span>
+                  <span class="text-[10px] text-slate-400">${time}</span>
+                  ${statusBadge}
+                </div>
                 <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${order.paymentMethod === '現金' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}">${order.paymentMethod}</span>
               </div>
               <div class="space-y-1 pl-1 mb-2">${itemsHTML}</div>
@@ -1566,10 +1734,17 @@
               ` : ''}
 
               <div class="border-t border-dashed border-slate-200 pt-2 flex justify-between items-center">
-                <button onclick="refundOrder('${order.id}')" class="text-red-500 hover:text-red-700 text-[10px] flex items-center gap-1 py-1 px-1.5 rounded hover:bg-red-50 transition font-bold active-scale">
-                  ${getIconSvg('trash2', 11)}
-                  退單
-                </button>
+                <div class="flex gap-2">
+                  <button onclick="refundOrder('${order.id}')" class="text-red-500 hover:text-red-700 text-[10px] flex items-center gap-1 py-1 px-1.5 rounded hover:bg-red-50 transition font-bold active-scale">
+                    ${getIconSvg('trash2', 11)}
+                    退單
+                  </button>
+                  ${order.status === 'pending' ? `
+                    <button onclick="completeOrderPickup('${order.id}')" class="text-emerald-600 hover:text-emerald-700 text-[10px] flex items-center gap-1 py-1 px-1.5 rounded hover:bg-emerald-50 transition font-bold active-scale">
+                      ✓ 取餐完成
+                    </button>
+                  ` : ''}
+                </div>
                 <span class="font-bold text-xs text-slate-800">實收：<span class="text-[#2d5136] text-sm font-black">$${order.total}</span></span>
               </div>
             </div>
@@ -1662,7 +1837,7 @@
     function switchTab(tabId) {
       activeTab = tabId;
 
-      const tabs = ['pos', 'stats', 'history', 'settings'];
+      const tabs = ['pos', 'pickup', 'stats', 'history', 'settings'];
       tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const panel = document.getElementById(`panel-${t}`);
